@@ -78,6 +78,44 @@ function updatePlayer() {
     player.y = Math.max(0, Math.min(450 - player.height, player.y));
 }
 
+// Switch objects
+const switches = [
+    { x: 250, y: 400, width: 40, height: 15, active: false },
+    { x: 550, y: 400, width: 40, height: 15, active: false }
+];
+
+// Check collision between player and switch
+function checkSwitchCollision() {
+    switches.forEach((sw) => {
+        const touching =
+            player.x < sw.x + sw.width &&
+            player.x + player.width > sw.x &&
+            player.y < sw.y + sw.height &&
+            player.y + player.height > sw.y;
+
+        if (touching) {
+            sw.active = true;
+        }
+    });
+}
+
+// Draw switches
+function drawSwitches() {
+    switches.forEach((sw) => {
+        ctx.fillStyle = sw.active ? "#00ff66" : "#ffcc00";
+
+        ctx.fillRect(sw.x, sw.y, sw.width, sw.height);
+
+        ctx.fillStyle = "white";
+        ctx.font = "12px Arial";
+        ctx.fillText(
+            sw.active ? "ON" : "OFF",
+            sw.x + 10,
+            sw.y - 8
+        );
+    });
+}
+
 // Draw game background
 function drawBackground() {
     ctx.fillStyle = "#19213a";
@@ -115,9 +153,12 @@ function gameLoop() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     updatePlayer();
-    drawBackground();
-    drawGameTitle();
-    drawPlayer();
+checkSwitchCollision();
+
+drawBackground();
+drawGameTitle();
+drawSwitches();
+drawPlayer();
 
     requestAnimationFrame(gameLoop);
 }
