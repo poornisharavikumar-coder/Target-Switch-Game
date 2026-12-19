@@ -1,8 +1,4 @@
 
-// ======================================
-// TARGET SWITCH - COMPLETE GAME
-// ======================================
-
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
@@ -10,18 +6,22 @@ const levelDisplay = document.getElementById("level");
 const scoreDisplay = document.getElementById("score");
 const timerDisplay = document.getElementById("timer");
 const restartButton = document.getElementById("restartButton");
+const gameMessage = document.getElementById("gameMessage");
 
-// Game settings
 let level = 1;
 let score = 0;
 let time = 60;
+let highScore = Number(localStorage.getItem("targetSwitchHighScore")) || 0;
+
 let gameRunning = true;
 let gameOver = false;
+let paused = false;
 let levelTransition = false;
-let animationStarted = false;
-let timerInterval = null;
 
-// Player
+let timerInterval = null;
+let animationStarted = false;
+let frame = 0;
+
 const player = {
     x: 70,
     y: 350,
@@ -30,17 +30,11 @@ const player = {
     speed: 5
 };
 
-// Keyboard controls
 const keys = {};
 
-// Game objects
 let switches = [];
 let targets = [];
 let blockers = [];
-
-// ======================================
-// CREATE LEVEL
-// ======================================
 
 function createLevel() {
     player.x = 70;
@@ -50,11 +44,9 @@ function createLevel() {
     targets = [];
     blockers = [];
 
-    const switchCount = Math.min(level + 1, 5);
-    const targetCount = Math.min(level + 1, 5);
+    const count = Math.min(level + 1, 5);
 
-    // Create switches
-    for (let i = 0; i < switchCount; i++) {
+    for (let i = 0; i < count; i++) {
         switches.push({
             x: 140 + i * 125,
             y: 400,
@@ -62,10 +54,7 @@ function createLevel() {
             height: 15,
             active: false
         });
-    }
 
-    // Create targets
-    for (let i = 0; i < targetCount; i++) {
         targets.push({
             x: 180 + i * 110,
             y: 170 + (i % 2) * 110,
@@ -74,7 +63,6 @@ function createLevel() {
         });
     }
 
-    // Add moving blockers from Level 2
     if (level >= 2) {
         blockers.push({
             x: 250,
@@ -94,144 +82,131 @@ function createLevel() {
             direction: -1
         });
     }
-}
 
-// ======================================
-// UPDATE SCORE AND HUD
-// ======================================
+    gameMessage.textContent = "Level " + level + " - Activate all switches!";
+}
 
 function updateHUD() {
     levelDisplay.textContent = level;
     scoreDisplay.textContent = score;
+    timerDisplay.textContent = level === 1 ? "No limit" : time;
 
-    if (level === 1) {
-        timerDisplay.textContent = "No limit";
-    } else {
-        timerDisplay.textContent = time;
+    if (score > highScore) {
+        highScore = score;
+        localStorage.setItem("targetSwitchHighScore", highScore);
     }
 }
 
-// ======================================
-// DRAW BACKGROUND
-// ======================================
-
 function drawBackground() {
-    ctx.fillStyle = "#19213a";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const gradient = ctx.createLinearGradient(0, 0, 800, 500);
+    gradient.addColorStop(0, "#172747");
+    gradient.addColorStop(1, "#101426");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 800, 500);
 
     ctx.fillStyle = "#34436b";
-    ctx.fillRect(0, 450, canvas.width, 50);
+    ctx.fillRect(0, 450, 800, 50);
 
-    ctx.fillStyle = "white";
+    ctx.fillStyle = "#ffffff";
     ctx.font = "20px Arial";
     ctx.fillText("TARGET SWITCH", 20, 30);
 
     ctx.font = "14px Arial";
     ctx.fillText("Move: Arrow Keys / WASD", 20, 55);
     ctx.fillText("Hit targets: SPACEBAR", 20, 75);
-}
+    ctx.fillText("Pause: P", 20, 95);
 
-// ======================================
-// DRAW PLAYER
-// ======================================
+    ctx.textAlign = "right";
+    ctx.fillText("BEST SCORE: " + highScore, 780, 30);
+    ctx.textAlign = "left";
+}
 
 function drawPlayer() {
     ctx.fillStyle = "#00e5ff";
+    ctx.fillRect(player.x, player.y, player.width, player.height);
 
-    ctx.fillRect(
-        player.x,
-        player.y,
-        player.width,
-        player.height
-    );
-
-    ctx.fillStyle = "white";
+    ctx.fillStyle = "#ffffff";
     ctx.fillRect(player.x + 7, player.y + 10, 6, 6);
     ctx.fillRect(player.x + 22, player.y + 10, 6, 6);
-}
 
-// ======================================
-// DRAW SWITCHES
-// ======================================
+    ctx.fillStyle = "#007b99";
+    ctx.fillRect(player.x + 8, player.y + 30, 19, 5);
+}
 
 function drawSwitches() {
     switches.forEach(sw => {
+        const pulse = Math.sin(frame * 0.08) * 2;
+
         ctx.fillStyle = sw.active ? "#00ff66" : "#ffcc00";
 
         ctx.fillRect(
-            sw.x,
-            sw.y,
-            sw.width,
-            sw.height
+            sw.x - pulse,
+            sw.y - pulse,
+            sw.width + pulse * 2,
+            sw.height + pulse * 2
         );
 
-        ctx.fillStyle = "white";
+        ctx.fillStyle = "#ffffff";
         ctx.font = "12px Arial";
-
-        ctx.fillText(
-            sw.active ? "ON" : "OFF",
-            sw.x,
-            sw.y - 8
-        );
+        ctx.fillText(sw.active ? "ON" : "OFF", sw.x, sw.y - 10);
     });
 }
-
-// ======================================
-// DRAW TARGETS
-// ======================================
 
 function drawTargets() {
     const unlocked = switches.every(sw => sw.active);
 
     targets.forEach(target => {
-        ctx.beginPath();
+        const pulse = target.hit ? 0 : Math.sin(frame * 0.06) * 2;
 
+        ctx.beginPath();
         ctx.arc(
             target.x,
             target.y,
-            target.radius,
+            target.radius + pulse,
             0,
             Math.PI * 2
         );
 
-        if (target.hit) {
-            ctx.fillStyle = "#888888";
-        } else if (unlocked) {
-            ctx.fillStyle = "#00ff66";
-        } else {
-            ctx.fillStyle = "#ff4444";
-        }
+        ctx.fillStyle = target.hit
+            ? "#888888"
+            : unlocked
+                ? "#00ff66"
+                : "#ff4444";
 
         ctx.fill();
 
-        ctx.strokeStyle = "white";
+        ctx.strokeStyle = "#ffffff";
         ctx.lineWidth = 3;
         ctx.stroke();
 
-        ctx.fillStyle = "white";
+        ctx.fillStyle = "#ffffff";
         ctx.font = "12px Arial";
         ctx.textAlign = "center";
 
-        let label = "LOCKED";
-
-        if (target.hit) label = "HIT";
-        else if (unlocked) label = "OPEN";
-
-        ctx.fillText(label, target.x, target.y + 38);
+        ctx.fillText(
+            target.hit ? "HIT" : unlocked ? "OPEN" : "LOCKED",
+            target.x,
+            target.y + 38
+        );
     });
 
     ctx.textAlign = "left";
 }
 
-// ======================================
-// DRAW MOVING BLOCKERS
-// ======================================
-
 function drawBlockers() {
     blockers.forEach(blocker => {
         ctx.fillStyle = "#ff8800";
-
         ctx.fillRect(
+            blocker.x,
+            blocker.y,
+            blocker.width,
+            blocker.height
+        );
+
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(
             blocker.x,
             blocker.y,
             blocker.width,
@@ -240,42 +215,30 @@ function drawBlockers() {
     });
 }
 
-// ======================================
-// PLAYER MOVEMENT
-// ======================================
-
 function movePlayer() {
-    if (keys.ArrowUp || keys.w || keys.W) {
-        player.y -= player.speed;
-    }
+    let nextX = player.x;
+    let nextY = player.y;
 
-    if (keys.ArrowDown || keys.s || keys.S) {
-        player.y += player.speed;
-    }
+    if (keys.ArrowUp || keys.w || keys.W) nextY -= player.speed;
+    if (keys.ArrowDown || keys.s || keys.S) nextY += player.speed;
+    if (keys.ArrowLeft || keys.a || keys.A) nextX -= player.speed;
+    if (keys.ArrowRight || keys.d || keys.D) nextX += player.speed;
 
-    if (keys.ArrowLeft || keys.a || keys.A) {
-        player.x -= player.speed;
-    }
+    nextX = Math.max(0, Math.min(765, nextX));
+    nextY = Math.max(105, Math.min(405, nextY));
 
-    if (keys.ArrowRight || keys.d || keys.D) {
-        player.x += player.speed;
-    }
-
-    // Keep player inside the canvas
-    player.x = Math.max(
-        0,
-        Math.min(canvas.width - player.width, player.x)
+    const blocked = blockers.some(blocker =>
+        nextX < blocker.x + blocker.width &&
+        nextX + player.width > blocker.x &&
+        nextY < blocker.y + blocker.height &&
+        nextY + player.height > blocker.y
     );
 
-    player.y = Math.max(
-        90,
-        Math.min(405, player.y)
-    );
+    if (!blocked) {
+        player.x = nextX;
+        player.y = nextY;
+    }
 }
-
-// ======================================
-// SWITCH COLLISION
-// ======================================
 
 function checkSwitches() {
     switches.forEach(sw => {
@@ -285,85 +248,61 @@ function checkSwitches() {
             player.y < sw.y + sw.height &&
             player.y + player.height > sw.y;
 
-        if (touching) {
-            sw.active = true;
-        }
+        if (touching) sw.active = true;
     });
 }
-
-// ======================================
-// MOVE BLOCKERS
-// ======================================
 
 function updateBlockers() {
     blockers.forEach(blocker => {
         blocker.x += blocker.speed * blocker.direction;
 
-        if (
-            blocker.x < 80 ||
-            blocker.x + blocker.width > canvas.width - 30
-        ) {
+        if (blocker.x < 80 || blocker.x + blocker.width > 770) {
             blocker.direction *= -1;
         }
     });
 }
 
-// ======================================
-// HIT TARGETS
-// ======================================
-
 function shootTarget() {
-    if (!gameRunning || gameOver || levelTransition) {
+    if (!gameRunning || gameOver || paused || levelTransition) return;
+
+    if (!switches.every(sw => sw.active)) {
+        gameMessage.textContent = "Activate all switches first!";
         return;
     }
 
-    const unlocked = switches.every(sw => sw.active);
-
-    if (!unlocked) {
-        return;
-    }
-
-    const target = targets.find(t => !t.hit);
+    const target = targets.find(item => !item.hit);
 
     if (target) {
         target.hit = true;
-
         score += 10;
+
         updateHUD();
 
-        if (targets.every(t => t.hit)) {
+        if (targets.every(item => item.hit)) {
             completeLevel();
         }
     }
 }
 
-// ======================================
-// COMPLETE LEVEL
-// ======================================
-
 function completeLevel() {
-    if (levelTransition || gameOver) {
-        return;
-    }
+    if (levelTransition || gameOver) return;
 
     levelTransition = true;
+    gameMessage.textContent = "Level " + level + " completed!";
 
     if (level === 5) {
         gameRunning = false;
         gameOver = true;
-
         clearInterval(timerInterval);
-
-        setTimeout(() => {
-            alert("Congratulations! You completed all 5 levels!");
-        }, 100);
-
+        gameMessage.textContent = "Congratulations! You won all 5 levels!";
+        updateHUD();
         return;
     }
 
     setTimeout(() => {
-        level++;
+        if (gameOver) return;
 
+        level++;
         time = 60;
 
         createLevel();
@@ -371,19 +310,49 @@ function completeLevel() {
 
         levelTransition = false;
         gameRunning = true;
-
-    }, 1200);
+    }, 1500);
 }
 
-// ======================================
-// DRAW GAME
-// ======================================
+function drawOverlay(message, color) {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.75)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = color;
+    ctx.font = "bold 32px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(message, 400, 250);
+    ctx.textAlign = "left";
+}
 
 function drawGame() {
-    // Always keep the animation loop running
     requestAnimationFrame(drawGame);
 
+    frame++;
+
     if (!gameRunning || gameOver) {
+        drawBackground();
+        drawSwitches();
+        drawTargets();
+        drawBlockers();
+        drawPlayer();
+
+        if (gameOver) {
+            drawOverlay(
+                level === 5 ? "YOU WIN!" : "GAME OVER",
+                level === 5 ? "#00ff66" : "#ff6666"
+            );
+        }
+
+        return;
+    }
+
+    if (paused) {
+        drawBackground();
+        drawSwitches();
+        drawTargets();
+        drawBlockers();
+        drawPlayer();
+        drawOverlay("PAUSED - PRESS P", "#00e5ff");
         return;
     }
 
@@ -398,49 +367,27 @@ function drawGame() {
     drawPlayer();
 
     if (levelTransition) {
-        ctx.fillStyle = "white";
-        ctx.font = "30px Arial";
-        ctx.textAlign = "center";
-        ctx.fillText(
-            "LEVEL COMPLETED!",
-            canvas.width / 2,
-            120
-        );
-        ctx.textAlign = "left";
+        drawOverlay("LEVEL COMPLETED!", "#00ff66");
     }
 }
-
-// ======================================
-// TIMER
-// ======================================
 
 function startTimer() {
     clearInterval(timerInterval);
 
     timerInterval = setInterval(() => {
-        if (!gameRunning || gameOver || level === 1) {
-            return;
-        }
+        if (!gameRunning || gameOver || paused || level === 1) return;
 
         time--;
-
         updateHUD();
 
         if (time <= 0) {
             gameRunning = false;
             gameOver = true;
-
             clearInterval(timerInterval);
-
-            alert("Time's up! Game Over!");
+            gameMessage.textContent = "Time's up! Try again!";
         }
-
     }, 1000);
 }
-
-// ======================================
-// KEYBOARD EVENTS
-// ======================================
 
 document.addEventListener("keydown", event => {
     keys[event.key] = true;
@@ -455,6 +402,13 @@ document.addEventListener("keydown", event => {
     if (event.code === "Space" && !event.repeat) {
         shootTarget();
     }
+
+    if (event.key.toLowerCase() === "p" && !event.repeat) {
+        if (gameRunning && !gameOver && !levelTransition) {
+            paused = !paused;
+            gameMessage.textContent = paused ? "Game paused" : "Game resumed";
+        }
+    }
 });
 
 document.addEventListener("keyup", event => {
@@ -467,10 +421,6 @@ window.addEventListener("blur", () => {
     });
 });
 
-// ======================================
-// RESTART GAME
-// ======================================
-
 function restartGame() {
     clearInterval(timerInterval);
 
@@ -480,6 +430,7 @@ function restartGame() {
 
     gameRunning = true;
     gameOver = false;
+    paused = false;
     levelTransition = false;
 
     createLevel();
@@ -488,10 +439,6 @@ function restartGame() {
 }
 
 restartButton.addEventListener("click", restartGame);
-
-// ======================================
-// START GAME
-// ======================================
 
 createLevel();
 updateHUD();
