@@ -14,7 +14,69 @@ const game = {
 
 // Player
 
+
+
+// Keyboard movement controls
+const keys = {
+    ArrowUp: false,
+    ArrowDown: false,
+    ArrowLeft: false,
+    ArrowRight: false,
+    w: false,
+    a: false,
+    s: false,
+    d: false
 };
+
+document.addEventListener("keydown", (event) => {
+    const key = event.key.length === 1
+        ? event.key.toLowerCase()
+        : event.key;
+
+    if (key in keys) {
+        keys[key] = true;
+        event.preventDefault();
+    }
+});
+
+document.addEventListener("keyup", (event) => {
+    const key = event.key.length === 1
+        ? event.key.toLowerCase()
+        : event.key;
+
+    if (key in keys) {
+        keys[key] = false;
+    }
+});
+
+// Update player position
+function updatePlayer() {
+    player.isMoving = false;
+
+    if (keys.ArrowUp || keys.w) {
+        player.y -= player.speed;
+        player.isMoving = true;
+    }
+
+    if (keys.ArrowDown || keys.s) {
+        player.y += player.speed;
+        player.isMoving = true;
+    }
+
+    if (keys.ArrowLeft || keys.a) {
+        player.x -= player.speed;
+        player.isMoving = true;
+    }
+
+    if (keys.ArrowRight || keys.d) {
+        player.x += player.speed;
+        player.isMoving = true;
+    }
+
+    // Keep player inside the game screen
+    player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
+    player.y = Math.max(0, Math.min(450 - player.height, player.y));
+}
 
 // Draw game background
 function drawBackground() {
@@ -46,17 +108,20 @@ function drawGameTitle() {
 }
 
 // Main game loop
+    
 function gameLoop() {
     if (!game.running) return;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+    updatePlayer();
     drawBackground();
     drawGameTitle();
     drawPlayer();
 
     requestAnimationFrame(gameLoop);
 }
+
 
 // Update HUD
 function updateHUD() {
@@ -76,7 +141,8 @@ document.getElementById("restartButton").addEventListener("click", () => {
     player.y = 350;
 
     updateHUD();
-    gameLoop();// Player character settings
+    gameLoop();
+    });// Player character settings
 const player = {
     x: 100,
     y: 350,
