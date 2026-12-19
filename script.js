@@ -13,12 +13,7 @@ const game = {
 };
 
 // Player
-const player = {
-    x: 100,
-    y: 350,
-    width: 35,
-    height: 45,
-    color: "#00e5ff"
+
 };
 
 // Draw game background
@@ -81,8 +76,16 @@ document.getElementById("restartButton").addEventListener("click", () => {
     player.y = 350;
 
     updateHUD();
-    gameLoop();
-});
+    gameLoop();// Player character settings
+const player = {
+    x: 100,
+    y: 350,
+    width: 35,
+    height: 45,
+    speed: 5,
+    color: "#00e5ff",
+    isMoving: false
+};
 
 // Start game
 updateHUD();
