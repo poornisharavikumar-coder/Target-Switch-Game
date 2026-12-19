@@ -1,0 +1,33 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Target Switch - Arcade Game</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <h1>TARGET SWITCH</h1>
+        <p>Activate switches to unlock targets!</p>
+    </header>
+
+    <main>
+        <section class="game-info">
+            <div>Level: <span id="level">1</span></div>
+            <div>Score: <span id="score">0</span></div>
+            <div>Time: <span id="timer">60</span></div>
+        </section>
+
+        <canvas id="gameCanvas" width="800" height="500"></canvas>
+
+        <p id="gameMessage">Get ready to play!</p>
+
+        <button id="restartButton">Restart Game</button>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
