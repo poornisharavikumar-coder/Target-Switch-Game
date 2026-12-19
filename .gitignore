@@ -1,0 +1,12 @@
+# Windows files
+Thumbs.db
+Desktop.ini
+
+# Mac files
+.DS_Store
+
+# Log files
+*.log
+
+# Temporary files
+*.tmp
